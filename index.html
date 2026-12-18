@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Boyama Aracı</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%227%22 fill=%22%234b6bfb%22/%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%227%22 fill=%22%23fff%22/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1e1e1e; color: #e8e8e8;
+    font: 14px/1.4 "Segoe UI", system-ui, sans-serif; user-select: none; }
+  #bar { position: fixed; top: 0; left: 0; right: 0; height: 56px; display: flex; align-items: center; gap: 14px;
+    padding: 0 14px; background: #2b2b2b; border-bottom: 1px solid #3a3a3a; z-index: 2; }
+  .grp { display: flex; align-items: center; gap: 6px; }
+  .sep { width: 1px; height: 30px; background: #444; }
+  .btn { height: 36px; padding: 0 12px; border-radius: 8px; border: 1px solid #474747; background: #363636;
+    color: #e8e8e8; font: inherit; cursor: pointer; display: flex; align-items: center; gap: 6px; }
+  .btn:hover { background: #404040; }
+  .btn.on { background: #4b6bfb; border-color: #4b6bfb; color: #fff; }
+  .btn:disabled { opacity: .4; cursor: default; }
+  .btn.primary { background: #2f9e5b; border-color: #2f9e5b; color: #fff; }
+  .btn.primary:hover { background: #36b066; }
+  kbd { font: 11px Consolas, monospace; opacity: .7; }
+  #swatch { width: 36px; height: 36px; border-radius: 8px; border: 2px solid #fff; box-shadow: 0 0 0 1px #000; }
+  #hex { font: 13px Consolas, monospace; width: 68px; }
+  input[type=range] { width: 110px; accent-color: #4b6bfb; }
+  .val { font: 12px Consolas, monospace; width: 38px; text-align: right; opacity: .85; }
+  label { opacity: .8; font-size: 13px; }
+  #zoom { font: 12px Consolas, monospace; opacity: .8; width: 52px; text-align: right; }
+  #wrap { position: fixed; top: 56px; left: 0; right: 0; bottom: 30px; }
+  canvas#view { width: 100%; height: 100%; display: block; }
+  #hint { position: fixed; left: 0; right: 0; bottom: 0; height: 30px; padding: 0 14px; display: flex;
+    align-items: center; gap: 18px; background: #2b2b2b; border-top: 1px solid #3a3a3a; font-size: 12px; opacity: .85; }
+  #hint b { font-weight: 600; color: #fff; }
+  #loupe { position: fixed; width: 132px; height: 132px; border-radius: 50%; border: 2px solid #fff;
+    box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0,0,0,.5); pointer-events: none; display: none; z-index: 3; image-rendering: pixelated; }
+  #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #2f9e5b; color: #fff;
+    padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
+  #swatch { position: relative; overflow: hidden; cursor: pointer; }
+  #swatch input { position: absolute; inset: -8px; width: 52px; height: 52px; opacity: 0; cursor: pointer; }
+  #empty { position: fixed; inset: 56px 0 30px; display: flex; flex-direction: column; align-items: center;
+    justify-content: center; gap: 14px; text-align: center; z-index: 1; }
+  #empty .box { padding: 44px 56px; border: 2px dashed #4a4a4a; border-radius: 16px; display: flex;
+    flex-direction: column; align-items: center; gap: 14px; transition: border-color .15s, background .15s; }
+  #empty h1 { margin: 0; font-size: 20px; font-weight: 600; }
+  #empty p { margin: 0; opacity: .7; }
+  #empty .btn { height: 42px; padding: 0 20px; font-size: 15px; }
+  body.drag #empty .box, body.drag #wrap { outline: 2px dashed #4b6bfb; outline-offset: -8px; }
+  body.drag #empty .box { border-color: #4b6bfb; background: rgba(75,107,251,.08); }
+  body.noimg #wrap, body.noimg #hint { visibility: hidden; }
+  body:not(.noimg) #empty { display: none; }
+  body.noimg #bar .needimg { opacity: .4; pointer-events: none; }
+  #name { font-size: 13px; opacity: .75; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+</style>
+</head>
+<body class="noimg">
+<div id="bar">
+  <div class="grp">
+    <button class="btn" id="open" title="Resim aç (Ctrl+O)">Resim aç</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp needimg">
+    <button class="btn on" id="tBrush" title="Fırça (B)">Fırça <kbd>B</kbd></button>
+    <button class="btn" id="tPick" title="Renk seçici (I) — ya da Alt'a basılı tutup tıkla">Renk seç <kbd>I</kbd></button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp">
+    <label id="swatch" title="Renk seç"><input type="color" id="colorIn" value="#000000"></label>
+    <span id="hex">#000000</span>
+  </div>
+  <div class="sep"></div>
+  <div class="grp needimg">
+    <label for="size">Boyut</label>
+    <input type="range" id="size" min="1" max="80" value="6">
+    <span class="val" id="sizeV">6 px</span>
+  </div>
+  <div class="grp needimg">
+    <label for="soft">Yumuşaklık</label>
+    <input type="range" id="soft" min="0" max="100" value="20">
+    <span class="val" id="softV">20%</span>
+  </div>
+  <div class="sep"></div>
+  <div class="grp needimg">
+    <button class="btn" id="undo" title="Geri al (Ctrl+Z)" disabled>Geri al</button>
+    <button class="btn" id="redo" title="Yinele (Ctrl+Y)" disabled>Yinele</button>
+  </div>
+  <div class="sep"></div>
+  <div class="grp needimg">
+    <button class="btn" id="fit" title="Ekrana sığdır (0)">Sığdır</button>
+    <span id="zoom">100%</span>
+  </div>
+  <div style="flex:1"></div>
+  <span id="name"></span>
+  <button class="btn primary needimg" id="save" title="Kaydet (Ctrl+S)">Kaydet</button>
+</div>
+<div id="empty">
+  <div class="box">
+    <h1>Boyamak istediğin resmi aç</h1>
+    <p>Dosyalardan seç, buraya sürükle ya da Ctrl+V ile yapıştır</p>
+    <button class="btn primary" id="open2">Resim seç</button>
+  </div>
+</div>
+<input type="file" id="file" accept="image/*" hidden>
+<div id="wrap"><canvas id="view"></canvas></div>
+<div id="hint">
+  <span><b>Alt + tıkla</b> renk al</span>
+  <span><b>Tekerlek</b> yakınlaş</span>
+  <span><b>Boşluk + sürükle</b> ya da <b>sağ tık + sürükle</b> kaydır</span>
+  <span><b>[ ]</b> fırça boyutu</span>
+  <span><b>Ctrl+Z</b> geri al</span>
+</div>
+<canvas id="loupe" width="132" height="132"></canvas>
+<div id="toast"></div>
+<script>
+const view = document.getElementById('view'), vctx = view.getContext('2d');
+const loupe = document.getElementById('loupe'), lctx = loupe.getContext('2d');
+const off = document.createElement('canvas');
+const octx = off.getContext('2d', { willReadFrequently: true });
+const backup = document.createElement('canvas'), bctx = backup.getContext('2d');
+const $ = id => document.getElementById(id);
+
+let z = 1, ox = 0, oy = 0, dpr = window.devicePixelRatio || 1;
+let tool = 'brush', color = [0, 0, 0], size = 6, soft = 0.2;
+let mouse = { x: -1, y: -1, inside: false };
+let painting = false, panning = false, spaceDown = false, altDown = false;
+let last = null, strokeBox = null, panStart = null;
+const undoStack = [], redoStack = [];
+let dirty = false;
+
+let fileName = 'resim.png';
+function loadFile(f) {
+  if (!f || !f.type.startsWith('image/')) { toast('Bu bir resim dosyası değil', true); return; }
+  if (dirty && !confirm('Kaydedilmemiş değişiklikler var. Yine de yeni resmi açayım mı?')) return;
+  const url = URL.createObjectURL(f);
+  const img = new Image();
+  img.onload = () => {
+    off.width = backup.width = img.naturalWidth; off.height = backup.height = img.naturalHeight;
+    octx.clearRect(0, 0, off.width, off.height);
+    octx.drawImage(img, 0, 0);
+    URL.revokeObjectURL(url);
+    undoStack.length = redoStack.length = 0; updateHistoryButtons(); dirty = false;
+    fileName = (f.name || 'resim').replace(/\.[^.]+$/, '') + '.png';
+    $('name').textContent = f.name || 'Yapıştırılan resim'; $('name').title = $('name').textContent;
+    document.title = ($('name').textContent) + ' – Boyama Aracı';
+    document.body.classList.remove('noimg');
+    resize(); fit();
+  };
+  img.onerror = () => { URL.revokeObjectURL(url); toast('Resim açılamadı', true); };
+  img.src = url;
+}
+const hasImg = () => !document.body.classList.contains('noimg');
+const openPicker = () => $('file').click();
+$('open').onclick = openPicker; $('open2').onclick = openPicker;
+$('file').onchange = e => { loadFile(e.target.files[0]); e.target.value = ''; };
+let dragN = 0;
+window.addEventListener('dragenter', e => { e.preventDefault(); if (++dragN === 1) document.body.classList.add('drag'); });
+window.addEventListener('dragleave', () => { if (--dragN <= 0) { dragN = 0; document.body.classList.remove('drag'); } });
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => {
+  e.preventDefault(); dragN = 0; document.body.classList.remove('drag');
+  loadFile([...e.dataTransfer.files].find(f => f.type.startsWith('image/')) || e.dataTransfer.files[0]);
+});
+window.addEventListener('paste', e => {
+  const it = [...e.clipboardData.items].find(i => i.type.startsWith('image/'));
+  if (it) { e.preventDefault(); loadFile(it.getAsFile()); }
+});
+$('colorIn').oninput = e => { const h = e.target.value; setColor([1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16))); };
+
+function resize() {
+  dpr = window.devicePixelRatio || 1;
+  const r = view.getBoundingClientRect();
+  view.width = Math.round(r.width * dpr); view.height = Math.round(r.height * dpr);
+  render();
+}
+function fit() {
+  const r = view.getBoundingClientRect();
+  z = Math.min(r.width / off.width, r.height / off.height) * 0.95;
+  ox = (r.width - off.width * z) / 2; oy = (r.height - off.height * z) / 2;
+  render();
+}
+window.addEventListener('resize', resize);
+
+function render() {
+  if (!hasImg()) return;
+  vctx.setTransform(1, 0, 0, 1, 0, 0);
+  vctx.fillStyle = '#1e1e1e'; vctx.fillRect(0, 0, view.width, view.height);
+  vctx.setTransform(z * dpr, 0, 0, z * dpr, ox * dpr, oy * dpr);
+  vctx.imageSmoothingEnabled = z < 2;
+  vctx.drawImage(off, 0, 0);
+  // pixel grid when very close
+  if (z >= 16) {
+    vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const r = view.getBoundingClientRect();
+    const x0 = Math.max(0, Math.floor(-ox / z)), x1 = Math.min(off.width, Math.ceil((r.width - ox) / z));
+    const y0 = Math.max(0, Math.floor(-oy / z)), y1 = Math.min(off.height, Math.ceil((r.height - oy) / z));
+    vctx.strokeStyle = 'rgba(128,128,128,.35)'; vctx.lineWidth = 1; vctx.beginPath();
+    for (let x = x0; x <= x1; x++) { const s = Math.round(ox + x * z) + .5; vctx.moveTo(s, oy + y0 * z); vctx.lineTo(s, oy + y1 * z); }
+    for (let y = y0; y <= y1; y++) { const s = Math.round(oy + y * z) + .5; vctx.moveTo(ox + x0 * z, s); vctx.lineTo(ox + x1 * z, s); }
+    vctx.stroke();
+  }
+  // brush cursor
+  vctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  if (mouse.inside && activeTool() === 'brush' && !spaceDown && !panning) {
+    const rr = Math.max(size * z / 2, 1.5);
+    vctx.lineWidth = 1;
+    vctx.beginPath(); vctx.arc(mouse.x, mouse.y, rr, 0, Math.PI * 2);
+    vctx.strokeStyle = 'rgba(0,0,0,.8)'; vctx.stroke();
+    vctx.beginPath(); vctx.arc(mouse.x, mouse.y, rr + 1, 0, Math.PI * 2);
+    vctx.strokeStyle = 'rgba(255,255,255,.9)'; vctx.stroke();
+  }
+  $('zoom').textContent = Math.round(z * 100) + '%';
+  updateCursor();
+}
+
+function activeTool() { return altDown ? 'pick' : tool; }
+function updateCursor() {
+  if (spaceDown || panning) view.style.cursor = panning ? 'grabbing' : 'grab';
+  else view.style.cursor = activeTool() === 'pick' ? 'crosshair' : 'none';
+}
+function toImg(x, y) { return { x: (x - ox) / z, y: (y - oy) / z }; }
+
+function setTool(t) {
+  tool = t;
+  $('tBrush').classList.toggle('on', t === 'brush');
+  $('tPick').classList.toggle('on', t === 'pick');
+  updateLoupe(); render();
+}
+function setColor(c) {
+  color = c;
+  const hex = '#' + c.map(v => v.toString(16).padStart(2, '0')).join('');
+  $('swatch').style.background = hex; $('hex').textContent = hex; $('colorIn').value = hex;
+}
+function setSize(s) {
+  size = Math.max(1, Math.min(80, Math.round(s)));
+  $('size').value = size; $('sizeV').textContent = size + ' px'; render();
+}
+$('size').oninput = e => setSize(+e.target.value);
+$('soft').oninput = e => { soft = e.target.value / 100; $('softV').textContent = e.target.value + '%'; };
+$('tBrush').onclick = () => setTool('brush');
+$('tPick').onclick = () => setTool('pick');
+$('fit').onclick = fit;
+
+function pick(x, y) {
+  const p = toImg(x, y);
+  const ix = Math.floor(p.x), iy = Math.floor(p.y);
+  if (ix < 0 || iy < 0 || ix >= off.width || iy >= off.height) return;
+  const d = octx.getImageData(ix, iy, 1, 1).data;
+  setColor([d[0], d[1], d[2]]);
+}
+
+function stamp(x, y) {
+  const r = size / 2;
+  const [cr, cg, cb] = color;
+  if (size <= 2 && soft === 0) {
+    octx.fillStyle = `rgb(${cr},${cg},${cb})`;
+    octx.fillRect(Math.floor(x - (size - 1) / 2), Math.floor(y - (size - 1) / 2), size, size);
+  } else if (soft === 0) {
+    octx.fillStyle = `rgb(${cr},${cg},${cb})`;
+    octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
+  } else {
+    const g = octx.createRadialGradient(x, y, r * (1 - soft), x, y, r);
+    g.addColorStop(0, `rgba(${cr},${cg},${cb},1)`);
+    g.addColorStop(1, `rgba(${cr},${cg},${cb},0)`);
+    octx.fillStyle = g;
+    octx.beginPath(); octx.arc(x, y, r, 0, Math.PI * 2); octx.fill();
+  }
+  const pad = r + 2;
+  if (!strokeBox) strokeBox = { x0: x - pad, y0: y - pad, x1: x + pad, y1: y + pad };
+  else {
+    strokeBox.x0 = Math.min(strokeBox.x0, x - pad); strokeBox.y0 = Math.min(strokeBox.y0, y - pad);
+    strokeBox.x1 = Math.max(strokeBox.x1, x + pad); strokeBox.y1 = Math.max(strokeBox.y1, y + pad);
+  }
+}
+function line(a, b) {
+  const dx = b.x - a.x, dy = b.y - a.y, dist = Math.hypot(dx, dy);
+  const step = Math.max(0.5, size * (soft > 0 ? 0.12 : 0.25));
+  const n = Math.max(1, Math.ceil(dist / step));
+  for (let i = 1; i <= n; i++) stamp(a.x + dx * i / n, a.y + dy * i / n);
+}
+
+function beginStroke(x, y) {
+  bctx.clearRect(0, 0, backup.width, backup.height);
+  bctx.drawImage(off, 0, 0);
+  strokeBox = null; painting = true;
+  last = toImg(x, y); stamp(last.x, last.y); render();
+}
+function endStroke() {
+  if (!painting) return;
+  painting = false;
+  if (strokeBox) {
+    const x0 = Math.max(0, Math.floor(strokeBox.x0)), y0 = Math.max(0, Math.floor(strokeBox.y0));
+    const x1 = Math.min(off.width, Math.ceil(strokeBox.x1)), y1 = Math.min(off.height, Math.ceil(strokeBox.y1));
+    if (x1 > x0 && y1 > y0) {
+      undoStack.push({ x: x0, y: y0, data: bctx.getImageData(x0, y0, x1 - x0, y1 - y0) });
+      if (undoStack.length > 60) undoStack.shift();
+      redoStack.length = 0; dirty = true;
+    }
+  }
+  updateHistoryButtons();
+}
+function swap(from, to) {
+  const s = from.pop(); if (!s) return;
+  to.push({ x: s.x, y: s.y, data: octx.getImageData(s.x, s.y, s.data.width, s.data.height) });
+  octx.putImageData(s.data, s.x, s.y);
+  dirty = true; updateHistoryButtons(); render();
+}
+function updateHistoryButtons() { $('undo').disabled = !undoStack.length; $('redo').disabled = !redoStack.length; }
+$('undo').onclick = () => swap(undoStack, redoStack);
+$('redo').onclick = () => swap(redoStack, undoStack);
+
+function P(e){const r=view.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
+view.addEventListener('contextmenu', e => e.preventDefault());
+view.addEventListener('pointerdown', e => {
+  const q = P(e);
+  view.setPointerCapture(e.pointerId);
+  if (e.button === 1 || e.button === 2 || spaceDown) {
+    panning = true; panStart = { x: q.x, y: q.y, ox, oy }; render(); return;
+  }
+  if (e.button !== 0) return;
+  if (activeTool() === 'pick') { pick(q.x, q.y); updateLoupe(); return; }
+  beginStroke(q.x, q.y);
+});
+view.addEventListener('pointermove', e => {
+  const q = P(e);
+  mouse = { x: q.x, y: q.y, inside: true };
+  if (panning) {
+    ox = panStart.ox + q.x - panStart.x; oy = panStart.oy + q.y - panStart.y;
+  } else if (painting) {
+    const p = toImg(q.x, q.y); line(last, p); last = p;
+  } else if (activeTool() === 'pick' && (e.buttons & 1)) {
+    pick(q.x, q.y);
+  }
+  updateLoupe(e.clientX, e.clientY); render();
+});
+view.addEventListener('pointerup', () => { panning = false; endStroke(); render(); });
+view.addEventListener('pointerleave', () => { mouse.inside = false; updateLoupe(); render(); });
+view.addEventListener('wheel', e => {
+  const q = P(e);
+  e.preventDefault();
+  const f = Math.pow(1.0015, -e.deltaY);
+  const nz = Math.max(0.05, Math.min(64, z * f));
+  ox = q.x - (q.x - ox) * nz / z; oy = q.y - (q.y - oy) * nz / z; z = nz;
+  updateLoupe(e.clientX, e.clientY); render();
+}, { passive: false });
+
+let loupePos = { x: 0, y: 0 };
+function updateLoupe(cx, cy) {
+  if (cx !== undefined) loupePos = { x: cx, y: cy };
+  const show = mouse.inside && activeTool() === 'pick' && !panning;
+  loupe.style.display = show ? 'block' : 'none';
+  if (!show) return;
+  loupe.style.left = (loupePos.x + 24) + 'px'; loupe.style.top = (loupePos.y + 24) + 'px';
+  const p = toImg(mouse.x, mouse.y), ix = Math.floor(p.x), iy = Math.floor(p.y);
+  const N = 11, cell = 12;
+  lctx.imageSmoothingEnabled = false;
+  lctx.fillStyle = '#1e1e1e'; lctx.fillRect(0, 0, 132, 132);
+  lctx.drawImage(off, ix - 5, iy - 5, N, N, 0, 0, N * cell, N * cell);
+  lctx.strokeStyle = '#fff'; lctx.lineWidth = 2; lctx.strokeRect(5 * cell, 5 * cell, cell, cell);
+  lctx.strokeStyle = '#000'; lctx.lineWidth = 1; lctx.strokeRect(5 * cell - 1.5, 5 * cell - 1.5, cell + 3, cell + 3);
+}
+
+async function save() {
+  if (!hasImg()) return;
+  const blob = await new Promise(r => off.toBlob(r, 'image/png'));
+  try {
+    if (window.showSaveFilePicker) {
+      const h = await showSaveFilePicker({ suggestedName: fileName,
+        types: [{ description: 'PNG resmi', accept: { 'image/png': ['.png'] } }] });
+      const w = await h.createWritable(); await w.write(blob); await w.close();
+      dirty = false; toast('Kaydedildi'); return;
+    }
+  } catch (err) { if (err.name === 'AbortError') return; }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = fileName; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  dirty = false; toast('İndirilenler klasörüne kaydedildi');
+}
+$('save').onclick = save;
+function toast(t, bad) {
+  const el = $('toast'); el.textContent = t; el.style.background = bad ? '#c0392b' : '#2f9e5b'; el.style.opacity = 1;
+  clearTimeout(toast.t); toast.t = setTimeout(() => el.style.opacity = 0, 1800);
+}
+
+window.addEventListener('keydown', e => {
+  if (e.key === 'Alt') { e.preventDefault(); if (!altDown) { altDown = true; updateLoupe(); render(); } return; }
+  if (e.code === 'Space') { e.preventDefault(); if (!spaceDown) { spaceDown = true; render(); } return; }
+  const k = e.key.toLowerCase();
+  if (e.ctrlKey && k === 'o') { e.preventDefault(); openPicker(); return; }
+  if (!hasImg()) return;
+  if (e.ctrlKey && k === 'z' && !e.shiftKey) { e.preventDefault(); swap(undoStack, redoStack); }
+  else if (e.ctrlKey && (k === 'y' || (k === 'z' && e.shiftKey))) { e.preventDefault(); swap(redoStack, undoStack); }
+  else if (e.ctrlKey && k === 's') { e.preventDefault(); save(); }
+  else if (!e.ctrlKey && k === 'b') setTool('brush');
+  else if (!e.ctrlKey && k === 'i') setTool('pick');
+  else if (e.key === '[') setSize(size > 10 ? size - 2 : size - 1);
+  else if (e.key === ']') setSize(size >= 10 ? size + 2 : size + 1);
+  else if (e.key === '0') fit();
+});
+window.addEventListener('keyup', e => {
+  if (e.key === 'Alt') { e.preventDefault(); altDown = false; updateLoupe(); render(); }
+  if (e.code === 'Space') { spaceDown = false; render(); }
+});
+window.addEventListener('blur', () => { altDown = spaceDown = false; render(); });
+window.addEventListener('beforeunload', e => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
+setColor([0, 0, 0]);
+</script>
+</body>
+</html>
