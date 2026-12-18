@@ -27,41 +27,39 @@
   .val { font: 12px Consolas, monospace; width: 38px; text-align: right; opacity: .85; }
   label { opacity: .8; font-size: 13px; }
   #zoom { font: 12px Consolas, monospace; opacity: .8; width: 52px; text-align: right; }
-  #wrap { position: fixed; top: 56px; left: 0; right: 0; bottom: 30px; }
+  #wrap { position: fixed; top: 56px; left: 0; right: 0; bottom: 0; }
   canvas#view { width: 100%; height: 100%; display: block; }
-  #hint { position: fixed; left: 0; right: 0; bottom: 0; height: 30px; padding: 0 14px; display: flex;
-    align-items: center; gap: 18px; background: #2b2b2b; border-top: 1px solid #3a3a3a; font-size: 12px; opacity: .85; }
-  #hint b { font-weight: 600; color: #fff; }
   #loupe { position: fixed; width: 132px; height: 132px; border-radius: 50%; border: 2px solid #fff;
     box-shadow: 0 0 0 1px #000, 0 6px 18px rgba(0,0,0,.5); pointer-events: none; display: none; z-index: 3; image-rendering: pixelated; }
   #toast { position: fixed; top: 70px; left: 50%; transform: translateX(-50%); background: #2f9e5b; color: #fff;
     padding: 8px 16px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 4; }
   #swatch { position: relative; overflow: hidden; cursor: pointer; }
   #swatch input { position: absolute; inset: -8px; width: 52px; height: 52px; opacity: 0; cursor: pointer; }
-  #empty { position: fixed; inset: 56px 0 30px; display: flex; flex-direction: column; align-items: center;
+  #empty { position: fixed; inset: 56px 0 0; display: flex; flex-direction: column; align-items: center;
     justify-content: center; gap: 14px; text-align: center; z-index: 1; }
   #empty .box { padding: 44px 56px; border: 2px dashed #4a4a4a; border-radius: 16px; display: flex;
     flex-direction: column; align-items: center; gap: 14px; transition: border-color .15s, background .15s; }
-  #empty h1 { margin: 0; font-size: 20px; font-weight: 600; }
-  #empty p { margin: 0; opacity: .7; }
-  #empty .btn { height: 42px; padding: 0 20px; font-size: 15px; }
   body.drag #empty .box, body.drag #wrap { outline: 2px dashed #4b6bfb; outline-offset: -8px; }
   body.drag #empty .box { border-color: #4b6bfb; background: rgba(75,107,251,.08); }
-  body.noimg #wrap, body.noimg #hint { visibility: hidden; }
+  body.noimg #wrap { visibility: hidden; }
   body:not(.noimg) #empty { display: none; }
   body.noimg #bar .needimg { opacity: .4; pointer-events: none; }
   #name { font-size: 13px; opacity: .75; max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .btn.ic { width: 38px; padding: 0; justify-content: center; }
+  .btn.big { width: 96px; height: 96px; border-radius: 22px; }
+  #empty .box { padding: 56px; border-radius: 24px; }
+  label { display: flex; color: #e8e8e8; }
 </style>
 </head>
 <body class="noimg">
 <div id="bar">
   <div class="grp">
-    <button class="btn" id="open" title="Resim aç (Ctrl+O)">Resim aç</button>
+    <button class="btn ic" id="open" title="Resim aç (Ctrl+O)" aria-label="Resim aç"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><path d="M16 5h6M19 2v6"/></svg></button>
   </div>
   <div class="sep"></div>
   <div class="grp needimg">
-    <button class="btn on" id="tBrush" title="Fırça (B)">Fırça <kbd>B</kbd></button>
-    <button class="btn" id="tPick" title="Renk seçici (I) — ya da Alt'a basılı tutup tıkla">Renk seç <kbd>I</kbd></button>
+    <button class="btn ic on" id="tBrush" title="Fırça (B)" aria-label="Fırça"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.06 11.9 8.07-8.06a2.85 2.85 0 1 1 4.03 4.03l-8.06 8.08"/><path d="M7.07 14.94c-1.66 0-3 1.35-3 3.02 0 1.33-2.5 1.52-2 2.02 1.08 1.1 2.49 2.02 4 2.02 2.2 0 4-1.8 4-4.04a3.01 3.01 0 0 0-3-3.02z"/></svg></button>
+    <button class="btn ic" id="tPick" title="Resimden renk al (I) — ya da Alt + tıkla" aria-label="Resimden renk al"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg></button>
   </div>
   <div class="sep"></div>
   <div class="grp">
@@ -70,45 +68,36 @@
   </div>
   <div class="sep"></div>
   <div class="grp needimg">
-    <label for="size">Boyut</label>
+    <label for="size" title="Fırça boyutu ([ ve ])"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="12" r="2" fill="currentColor"/><circle cx="16" cy="12" r="5" fill="currentColor"/></svg></label>
     <input type="range" id="size" min="1" max="80" value="6">
     <span class="val" id="sizeV">6 px</span>
   </div>
   <div class="grp needimg">
-    <label for="soft">Yumuşaklık</label>
+    <label for="soft" title="Fırça yumuşaklığı"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" fill="currentColor"/><circle cx="12" cy="12" r="7" stroke-dasharray="2 2.6"/><circle cx="12" cy="12" r="10" stroke-dasharray="1.5 3" opacity=".6"/></svg></label>
     <input type="range" id="soft" min="0" max="100" value="20">
     <span class="val" id="softV">20%</span>
   </div>
   <div class="sep"></div>
   <div class="grp needimg">
-    <button class="btn" id="undo" title="Geri al (Ctrl+Z)" disabled>Geri al</button>
-    <button class="btn" id="redo" title="Yinele (Ctrl+Y)" disabled>Yinele</button>
+    <button class="btn ic" id="undo" title="Geri al (Ctrl+Z)" aria-label="Geri al" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg></button>
+    <button class="btn ic" id="redo" title="Yinele (Ctrl+Y)" aria-label="Yinele" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg></button>
   </div>
   <div class="sep"></div>
   <div class="grp needimg">
-    <button class="btn" id="fit" title="Ekrana sığdır (0)">Sığdır</button>
+    <button class="btn ic" id="fit" title="Ekrana sığdır (0) · tekerlekle yakınlaş, boşluk ya da sağ tık ile kaydır" aria-label="Ekrana sığdır"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg></button>
     <span id="zoom">100%</span>
   </div>
   <div style="flex:1"></div>
   <span id="name"></span>
-  <button class="btn primary needimg" id="save" title="Kaydet (Ctrl+S)">Kaydet</button>
+  <button class="btn ic primary needimg" id="save" title="PNG olarak kaydet (Ctrl+S)" aria-label="Kaydet"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/></svg></button>
 </div>
 <div id="empty">
   <div class="box">
-    <h1>Boyamak istediğin resmi aç</h1>
-    <p>Dosyalardan seç, buraya sürükle ya da Ctrl+V ile yapıştır</p>
-    <button class="btn primary" id="open2">Resim seç</button>
+    <button class="btn ic primary big" id="open2" title="Resim aç — ya da sürükle bırak, Ctrl+V ile yapıştır" aria-label="Resim aç"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/><path d="M16 5h6M19 2v6"/></svg></button>
   </div>
 </div>
 <input type="file" id="file" accept="image/*" hidden>
 <div id="wrap"><canvas id="view"></canvas></div>
-<div id="hint">
-  <span><b>Alt + tıkla</b> renk al</span>
-  <span><b>Tekerlek</b> yakınlaş</span>
-  <span><b>Boşluk + sürükle</b> ya da <b>sağ tık + sürükle</b> kaydır</span>
-  <span><b>[ ]</b> fırça boyutu</span>
-  <span><b>Ctrl+Z</b> geri al</span>
-</div>
 <canvas id="loupe" width="132" height="132"></canvas>
 <div id="toast"></div>
 <script>
